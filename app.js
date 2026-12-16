@@ -66,21 +66,42 @@ function checkBadges() {
 }
 function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2200); }
 
-/* ---------- Ton (Mundpfeife) ---------- */
-let actx;
+/* ---------- Ton (Mundpfeife) ----------
+   Als WAV-Datei erzeugt und über ein <audio>-Element abgespielt:
+   so klingt es auf dem iPhone auch bei Stummschalter und im Home-Bildschirm-Modus. */
+const WAVS = {};
+function makeWav(pat) {
+  const sr = 22050, d = {L: 1.1, M: 0.55, S: 0.13}, gap = 0.14;
+  let total = 0.05; for (const c of pat) total += c === '_' ? 0.5 : d[c] + gap;
+  const n = Math.ceil(total * sr), buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  const w = (o, str) => { for (let i = 0; i < str.length; i++) v.setUint8(o + i, str.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  w(36, 'data'); v.setUint32(40, n * 2, true);
+  let t = 0.05;
+  for (const c of pat) {
+    if (c === '_') { t += 0.5; continue; }
+    const s0 = Math.floor(t * sr), len = Math.floor(d[c] * sr); let ph = 0;
+    for (let i = 0; i < len && s0 + i < n; i++) {
+      const tt = i / sr, f = 2600 + 70 * Math.sin(2 * Math.PI * 28 * tt);
+      ph += 2 * Math.PI * f / sr;
+      const env = Math.min(1, tt / 0.02, (d[c] - tt) / 0.03);
+      v.setInt16(44 + (s0 + i) * 2, Math.round(Math.sin(ph) * env * 0.5 * 32767), true);
+    }
+    t += d[c] + gap;
+  }
+  return URL.createObjectURL(new Blob([buf], {type: 'audio/wav'}));
+}
+let curAudio;
 function play(pat) {
   try {
-    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-    if (actx.state === 'suspended') actx.resume();
-    let t = actx.currentTime + 0.05; const d = {L: 1.1, M: 0.55, S: 0.13};
-    for (const c of pat) {
-      if (c === '_') { t += 0.5; continue; }
-      const o = actx.createOscillator(), g = actx.createGain(), lfo = actx.createOscillator(), lg = actx.createGain();
-      o.type = 'sine'; o.frequency.value = 2600; lfo.frequency.value = 28; lg.gain.value = 70;
-      lfo.connect(lg); lg.connect(o.frequency); o.connect(g); g.connect(actx.destination);
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.22, t + 0.02); g.gain.setValueAtTime(0.22, t + d[c] - 0.03); g.gain.linearRampToValueAtTime(0, t + d[c]);
-      o.start(t); lfo.start(t); o.stop(t + d[c]); lfo.stop(t + d[c]); t += d[c] + 0.14;
-    }
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+    WAVS[pat] = WAVS[pat] || makeWav(pat);
+    if (curAudio) { curAudio.pause(); }
+    curAudio = new Audio(WAVS[pat]);
+    const pr = curAudio.play();
+    if (pr && pr.catch) pr.catch(() => toast('Ton blockiert – Lautstärke prüfen'));
   } catch (e) { toast('Ton wird hier nicht unterstützt'); }
 }
 const soundBtn = s => s.sound ? `<button class="btn" data-play="${s.sound}">${ICON.sound} Ton abspielen</button>` : '';
@@ -131,7 +152,7 @@ function viewStart() {
         <a class="mode" href="#quiz-tippen">${ICON.type}<b>Eintippen</b><span>Signal sehen, Namen und Bedeutung schreiben</span></a>
         <a class="mode" href="#quiz-mc">${ICON.list}<b>Multiple Choice</b><span>Wie in der Führerschein-App</span></a>
         <a class="mode" href="#quiz-rev">${ICON.swap}<b>Umgekehrt</b><span>Bedeutung lesen, richtiges Signal wählen</span></a>
-        <a class="mode hl" href="#quiz-sim">${ICON.clock}<b>Prüfungssimulation</b><span>20 Fragen, 10 Minuten, mit Note</span></a>
+        <a class="mode hl" href="#quiz-sim">${ICON.clock}<b>Prüfungs&shy;simulation</b><span>20 Fragen, 10 Minuten, mit Note</span></a>
         <a class="mode" href="#quiz-fehler">${ICON.redo}<b>Fehler wiederholen</b><span>${w ? w + ' Signal' + (w > 1 ? 'e' : '') + ' zum Wiederholen' : 'Noch keine Fehler'}</span></a>
       </div>
     </section>
@@ -247,7 +268,7 @@ function viewPruefung() {
   const w = weak().length;
   V().innerHTML = `<div class="wrap"><h1 style="margin:20px 0 6px">Prüfung</h1><p class="muted" style="margin:0 0 12px">Welche Signale sollen drankommen?</p>${chipsHtml(exFilter, 'data-ef')}
     <div class="modes" style="margin-top:12px">
-      <a class="mode hl" href="#quiz-sim">${ICON.clock}<b>Prüfungssimulation</b><span>20 gemischte Fragen, 10 Minuten, Note am Ende</span></a>
+      <a class="mode hl" href="#quiz-sim">${ICON.clock}<b>Prüfungs&shy;simulation</b><span>20 gemischte Fragen, 10 Minuten, Note am Ende</span></a>
       <a class="mode" href="#quiz-tippen">${ICON.type}<b>Eintippen</b><span>Signal sehen, Namen und Bedeutung selbst schreiben</span></a>
       <a class="mode" href="#quiz-mc">${ICON.list}<b>Multiple Choice</b><span>Bild sehen, aus 4 Antworten wählen</span></a>
       <a class="mode" href="#quiz-rev">${ICON.swap}<b>Umgekehrt</b><span>Bedeutung lesen, richtiges Signal antippen</span></a>

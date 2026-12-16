@@ -61,7 +61,8 @@ nav.tabs a.on svg{color:var(--y)}
 .modes{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px}
 .mode{display:flex;flex-direction:column;gap:6px;text-align:left;padding:18px;border-radius:var(--r);background:var(--card);text-decoration:none;color:var(--ink);min-height:132px;transition:transform .15s}
 .mode svg{width:28px;height:28px;color:var(--y);margin-bottom:6px}
-.mode b{font:600 17px/1.2 var(--sf);letter-spacing:-.01em}
+.mode b{font:600 clamp(15px,4.4vw,17px)/1.2 var(--sf);letter-spacing:-.01em;-webkit-hyphens:auto;hyphens:auto;overflow-wrap:break-word;max-width:100%}
+.mode{min-width:0;overflow:hidden}
 .mode span{font-size:13px;color:var(--mute);line-height:1.35}
 .mode.hl{background:linear-gradient(150deg,var(--red2),#5a0d14 85%);color:#fff}
 .mode.hl svg{color:#fff}.mode.hl span{color:rgba(255,255,255,.75)}
