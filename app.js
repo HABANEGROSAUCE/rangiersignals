@@ -162,8 +162,8 @@ function viewStart() {
     <section class="sec">
       <h2>Fortschritt</h2>
       <div class="card">
-        ${GROUPS.map(g => { const list = SIGNALS.filter(s => s.group === g.id); if (!list.length) return ''; const m = list.filter(s => mastered(s.id)).length;
-          return `<div class="grp"><b>${esc(g.name)} <span class="muted small">${esc(g.short)}</span></b><span class="small muted">${m}/${list.length}</span><div class="bar"><i style="width:${m / list.length * 100}%"></i></div></div>`; }).join('')}
+        ${CATS.map(c => `<div class="lvl" style="margin:${c === CATS[0] ? 0 : 18}px 0 2px;color:var(--y)">${esc(c.name)}</div>` + GROUPS.filter(g => g.cat === c.id).map(g => { const list = SIGNALS.filter(s => s.group === g.id); if (!list.length) return ''; const m = list.filter(s => mastered(s.id)).length;
+          return `<div class="grp"><b>${esc(g.name)} <span class="muted small">${esc(g.short)}</span></b><span class="small muted">${m}/${list.length}</span><div class="bar"><i style="width:${m / list.length * 100}%"></i></div></div>`; }).join('')).join('')}
       </div>
     </section>
 
@@ -190,21 +190,36 @@ function viewStart() {
 let learnFilter = 'alle', learnQ = '';
 const mini = s => `<div style="width:64px">${PIC(s.pics[0][0])}</div>`;
 const boxDots = id => `<div class="dots" title="Lernstand">${[1, 2, 3].map(i => `<i class="${st(id).box >= i ? 'on' : ''}"></i>`).join('')}</div>`;
-const chipsHtml = (cur, attr) => `<div class="chips"><button class="chip ${cur === 'alle' ? 'on' : ''}" ${attr}="alle">Alle</button>${GROUPS.filter(g => SIGNALS.some(s => s.group === g.id)).map(g => `<button class="chip ${cur === g.id ? 'on' : ''}" ${attr}="${g.id}">${esc(g.short)}</button>`).join('')}</div>`;
+const inF = (s, f) => f === 'alle' || s.group === f || grp(s.group).cat === f;
+const chipsHtml = (cur, attr, withOthers) => `<div class="chips"><button class="chip ${cur === 'alle' ? 'on' : ''}" ${attr}="alle">Alle</button>${CATS.map(c => `<button class="chip ${cur === c.id ? 'on' : ''}" ${attr}="${c.id}">${esc(c.short)}</button>`).join('')}${withOthers ? `<button class="chip ${cur === 'andere' ? 'on' : ''}" ${attr}="andere">Für andere</button>` : ''}${GROUPS.filter(g => SIGNALS.some(s => s.group === g.id)).map(g => `<button class="chip ${cur === g.id ? 'on' : ''}" ${attr}="${g.id}">${esc(g.short)}</button>`).join('')}</div>`;
 function viewLernen() {
   tabs('lernen');
   V().innerHTML = `<div class="wrap"><h1 style="margin:20px 0 12px">Signale lernen</h1>
     <input class="search" id="q" type="search" placeholder="Suchen, z. B. Ra 5 oder Abstoßen" value="${esc(learnQ)}" aria-label="Signale durchsuchen">
-    <div style="margin-top:10px">${chipsHtml(learnFilter, 'data-lf')}</div><div id="ll"></div></div>`;
+    <div style="margin-top:10px">${chipsHtml(learnFilter, 'data-lf', true)}</div><div id="ll"></div></div>`;
   const draw = () => {
     const q = learnQ.toLowerCase().trim();
-    $('#ll').innerHTML = GROUPS.filter(g => learnFilter === 'alle' || g.id === learnFilter).map(g => {
-      const list = SIGNALS.filter(s => s.group === g.id && (!q || (s.code + ' ' + (s.name || '') + ' ' + s.meaning + ' ' + s.text.map(t => t[1]).join(' ')).toLowerCase().includes(q)));
+    const hit = t => !q || t.toLowerCase().includes(q);
+    const grpHtml = g => {
+      const list = SIGNALS.filter(s => s.group === g.id && hit(s.code + ' ' + (s.name || '') + ' ' + s.meaning + ' ' + s.text.map(t => t[1]).join(' ')));
       if (!list.length) return '';
       return `<div class="ghead"><h2 style="margin:0">${esc(g.name)}</h2><span class="small muted">${esc(g.short)}</span></div>
       ${g.intro.length && !q ? `<details class="intro"><summary>Allgemeines zu dieser Gruppe</summary><div class="txt" style="margin-top:8px">${g.intro.map(([l, t]) => `<p>${l ? `<span class="lab">${esc(l)}</span>` : ''}${esc(t)}</p>`).join('')}<div class="src">Quelle: ${esc(g.src)}</div></div></details>` : ''}
       <div class="list">${list.map(s => `<a class="item" href="#signal-${s.id}">${mini(s)}<div><div class="code">${esc(s.code)} ${s.name ? `<span class="small muted" style="font-weight:500;letter-spacing:0">${esc(s.name)}</span>` : ''}</div><div class="m">${esc(s.meaning)}</div></div>${boxDots(s.id)}</a>`).join('')}</div>`;
-    }).join('') || '<p class="muted">Nichts gefunden.</p>';
+    };
+    const catHtml = c => { const h = GROUPS.filter(g => g.cat === c.id).map(grpHtml).join(''); return h ? `<div class="cathead"><span class="badge">${CATS.indexOf(c) + 1}</span><div><h2 style="margin:0">${esc(c.name)}</h2><p class="small muted" style="margin:2px 0 0">${esc(c.desc)}</p></div></div>${h}` : ''; };
+    const othersHtml = () => {
+      const fams = OTHERS.map(f => ({...f, list: f.list.filter(o => hit(o.code + ' ' + o.name + ' ' + o.meaning))})).filter(f => f.list.length);
+      if (!fams.length) return '';
+      return `<div class="cathead"><span class="badge" style="background:var(--navy2)">3</span><div><h2 style="margin:0">Für andere (Triebfahrzeugführer, Fahrdienstleiter, Zugfahrten)</h2><p class="small muted" style="margin:2px 0 0">Nur zum Nachschlagen: Bedeutung im Wortlaut, ohne Bild und nicht in den Prüfungen.</p></div></div>` +
+        fams.map(f => `<details class="intro" ${q ? 'open' : ''}><summary>${esc(f.name)} <span class="muted small">(${f.list.length})</span></summary><div class="txt" style="margin-top:8px">${f.list.map(o => `<p><span class="lab">${esc(o.code)}${o.name ? ' – ' + esc(o.name) : ''}</span>${esc(o.meaning)} <span class="muted small">(PDF-S. ${o.p})</span></p>`).join('')}<div class="src">Quelle: DB Ril 301 Signalbuch (INB 2027)</div></div></details>`).join('');
+    };
+    let html;
+    if (learnFilter === 'alle') html = CATS.map(catHtml).join('') + othersHtml();
+    else if (learnFilter === 'andere') html = othersHtml();
+    else if (CATS.some(c => c.id === learnFilter)) html = catHtml(CATS.find(c => c.id === learnFilter));
+    else html = grpHtml(grp(learnFilter));
+    $('#ll').innerHTML = html || '<p class="muted">Nichts gefunden.</p>';
   };
   draw();
   $('#q').oninput = e => { learnQ = e.target.value; draw(); };
@@ -230,7 +245,7 @@ function viewSignal(id) {
 /* ---------- Karteikarten ---------- */
 let fc = null, fcFilter = 'alle';
 function newDeck() {
-  const pool = SIGNALS.filter(s => fcFilter === 'alle' || s.group === fcFilter);
+  const pool = SIGNALS.filter(s => inF(s, fcFilter));
   const sorted = shuffle(pool).sort((a, b) => st(a.id).box - st(b.id).box);
   fc = {deck: sorted.map(s => s.id), i: 0, flip: false, known: 0, pic: 0};
 }
@@ -290,7 +305,7 @@ const MODES = {
 function startQuiz(mode) {
   tabs('pruefung');
   const m = MODES[mode]; if (!m) return viewPruefung();
-  let pool = mode === 'fehler' ? weak() : SIGNALS.filter(s => exFilter === 'alle' || s.group === exFilter);
+  let pool = mode === 'fehler' ? weak() : SIGNALS.filter(s => inF(s, exFilter));
   if (mode === 'fehler' && !pool.length) {
     V().innerHTML = `<div class="wrap"><div class="card result" style="margin-top:20px"><h2>Keine offenen Fehler</h2><p class="muted">Super! Mach eine Runde Multiple Choice oder die Prüfungssimulation.</p><div class="row" style="justify-content:center"><a class="btn y" href="#quiz-sim">Prüfungssimulation</a><a class="btn" href="#quiz-mc">Multiple Choice</a></div></div></div>`; return;
   }
@@ -304,7 +319,7 @@ function startQuiz(mode) {
 }
 function options(it) {
   const s = it.s, same = s.group;
-  const distract = shuffle(SIGNALS.filter(x => x.id !== s.id && (it.type === 'code' || x.meaning !== s.meaning)));
+  const distract = shuffle(SIGNALS.filter(x => x.id !== s.id && x.meaning !== s.meaning && !x.pics.some(p => p[0] === it.pic[0]) && !(it.type === 'rev' && x.pics[0][0] === s.pics[0][0])));
   distract.sort((a, b) => (b.group === same) - (a.group === same) + (Math.random() - .5) * .8);
   return shuffle([s, ...distract.slice(0, 3)]);
 }

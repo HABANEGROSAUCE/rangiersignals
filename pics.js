@@ -60,6 +60,7 @@ const PIC = (() => {
     return `<svg viewBox="0 0 200 240" xmlns="http://www.w3.org/2000/svg" role="img"><rect width="200" height="240" rx="20" fill="#14161b"/><g fill="none" stroke="#8a95a3" stroke-width="5" stroke-linecap="round"><path d="M70,206 h40 a16,16 0 0 0 0-32 h-40 z" fill="#2b3038"/><line x1="126" y1="190" x2="150" y2="190"/></g>${rows}</svg>`;
   };
 
+  const wnBox = pts => pole(170) + `<rect x="50" y="50" width="100" height="120" rx="8" fill="#2a2f37" stroke="#3b424c" stroke-width="3"/>` + pts.map(([x, y]) => glow(100 + (x - 100) * 0.75, 110 + (y - 110) * 0.75, 9, '#fff')).join('');
   const M = {
     ra1t: () => svg(arrow(100, 45, 100, 195, true)),
     ra1n: () => svg(arrow(100, 45, 100, 195, true, '#e8edf3') + lantern(58, 120), true),
@@ -106,6 +107,32 @@ const PIC = (() => {
     el21: () => svg(pole(210) + diamond(100, 62, 56, `<path d="M80,42 V72 H120 V42" fill="none" stroke="${W}" stroke-width="9"/>`) + diamond(100, 166, 56, `<rect x="80" y="140" width="9" height="26" fill="${W}"/><rect x="111" y="140" width="9" height="26" fill="${W}"/><rect x="80" y="172" width="40" height="9" fill="${W}"/>`)),
     el6: () => svg(pole(196) + diamond(100, 110, 88, `<polygon points="100,62 148,110 100,158 52,110" fill="none" stroke="${W}" stroke-width="9"/><rect x="88" y="98" width="24" height="24" fill="${W}" transform="rotate(45 100 110)"/>`)),
     el6z: () => svg(diamond(100, 72, 62, `<polygon points="100,40 132,72 100,104 68,72" fill="none" stroke="${W}" stroke-width="7"/><rect x="92" y="64" width="16" height="16" fill="${W}" transform="rotate(45 100 72)"/>`) + `<rect x="94" y="196" width="12" height="36" fill="${G}"/><rect x="52" y="140" width="96" height="58" rx="4" fill="${B}" stroke="${W}" stroke-width="4"/><g font-family="Arial Narrow,Arial,sans-serif" font-weight="700" fill="${W}" text-anchor="middle"><text x="100" y="166" font-size="22">D</text><text x="100" y="189" font-size="18">15 kV</text></g>`)
+    ,
+    /* Hp 0 */
+    hp0f: () => svg(`<rect x="76" y="40" width="8" height="192" fill="${G}"/>` + `<g transform="translate(80 70)"><rect x="0" y="-7" width="86" height="14" rx="3" fill="${W}" stroke="${R}" stroke-width="5"/><circle cx="92" cy="0" r="12" fill="${W}" stroke="${R}" stroke-width="5"/></g><circle cx="80" cy="70" r="7" fill="${K}"/>` + ground),
+    hp0n: () => svg(`<rect x="76" y="40" width="8" height="192" fill="#2a2f37"/>` + glow(80, 92, 11, '#ff3b30'), true),
+    hp0l: () => svg(`<rect x="94" y="170" width="12" height="62" fill="${G}"/><rect x="60" y="40" width="80" height="134" rx="14" fill="#15181d" stroke="#3b424c" stroke-width="4"/>` + glow(100, 80, 13, '#ff3b30') + dim(100, 130, 11), true),
+    hp0l2: () => svg(`<rect x="94" y="170" width="12" height="62" fill="${G}"/><rect x="44" y="40" width="112" height="134" rx="14" fill="#15181d" stroke="#3b424c" stroke-width="4"/>` + glow(78, 80, 13, '#ff3b30') + glow(122, 80, 13, '#ff3b30') + dim(100, 132, 11), true),
+    /* Weichensignale */
+    wn1f: () => svg(pole(158) + `<rect x="50" y="40" width="100" height="118" rx="6" fill="${K}"/><rect x="80" y="56" width="40" height="86" fill="${W}"/>` + ground),
+    wn1l: () => svg(pole(170) + `<rect x="54" y="50" width="92" height="120" rx="8" fill="#2a2f37" stroke="#3b424c" stroke-width="3"/>` + glow(100, 82, 12, W_) + glow(100, 138, 12, W_), true),
+    wn2f: () => svg(pole(158) + `<rect x="50" y="40" width="100" height="118" rx="6" fill="${K}"/>` + `<line x1="74" y1="138" x2="118" y2="76" stroke="${W}" stroke-width="20"/><polygon points="130,58 102,70 128,92" fill="${W}"/>` + ground),
+    wn2l: () => svg(pole(170) + `<rect x="54" y="50" width="92" height="120" rx="8" fill="#2a2f37" stroke="#3b424c" stroke-width="3"/>` + glow(74, 110, 12, W_) + glow(126, 110, 12, W_), true),
+    wn2h: () => svg(pole(158) + `<rect x="50" y="40" width="100" height="118" rx="6" fill="${K}"/><circle cx="100" cy="99" r="40" fill="${W}"/>` + ground),
+    wn2s: () => svg(pole(158) + `<rect x="50" y="40" width="100" height="118" rx="6" fill="${K}"/><circle cx="100" cy="99" r="40" fill="${W}"/><circle cx="80" cy="99" r="33" fill="${K}"/>` + ground),
+    wn3f: () => svg(pole(158) + `<rect x="50" y="40" width="100" height="118" rx="6" fill="${K}"/><line x1="66" y1="140" x2="92" y2="110" stroke="${W}" stroke-width="16"/><line x1="108" y1="90" x2="134" y2="60" stroke="${W}" stroke-width="16"/>` + ground),
+    wn4f: () => svg(pole(158) + `<rect x="50" y="40" width="100" height="118" rx="6" fill="${K}"/><line x1="134" y1="140" x2="108" y2="110" stroke="${W}" stroke-width="16"/><line x1="92" y1="90" x2="66" y2="60" stroke="${W}" stroke-width="16"/>` + ground),
+    wn5f: () => svg(pole(158) + `<rect x="50" y="40" width="100" height="118" rx="6" fill="${K}"/><line x1="70" y1="138" x2="112" y2="104" stroke="${W}" stroke-width="16"/><line x1="112" y1="94" x2="70" y2="60" stroke="${W}" stroke-width="16"/>` + ground),
+    wn6f: () => svg(pole(158) + `<rect x="50" y="40" width="100" height="118" rx="6" fill="${K}"/><line x1="130" y1="138" x2="88" y2="104" stroke="${W}" stroke-width="16"/><line x1="88" y1="94" x2="130" y2="60" stroke="${W}" stroke-width="16"/>` + ground),
+    wn3l: () => svg(wnBox([[70, 140], [100, 110], [130, 80]]), true),
+    wn4l: () => svg(wnBox([[130, 140], [100, 110], [70, 80]]), true),
+    wn5l: () => svg(wnBox([[70, 140], [100, 110], [130, 110], [70, 80]].slice(0, 2).concat([[70, 80]])), true),
+    wn6l: () => svg(wnBox([[130, 140], [100, 110], [130, 80]]), true),
+    /* El 2 */
+    el2: () => svg(pole(196) + diamond(100, 110, 88, `<path d="M74,72 V128 H126 V72" fill="none" stroke="${W}" stroke-width="14"/>`)),
+    /* Fz */
+    fz1n: () => svg(`<rect x="30" y="70" width="140" height="110" rx="10" fill="#1d222a" stroke="#3b424c" stroke-width="3"/><rect x="56" y="86" width="88" height="40" rx="4" fill="#0b0e13"/><rect x="20" y="188" width="160" height="8" fill="#3b424c"/><rect x="18" y="170" width="22" height="14" rx="3" fill="#3b424c"/><rect x="160" y="170" width="22" height="14" rx="3" fill="#3b424c"/>` + glow(100, 166, 9, W_) + `<text x="100" y="222" font-family="Arial,sans-serif" font-size="13" fill="#8a95a3" text-anchor="middle">vorn und hinten, Höhe der Puffer</text>`, true),
+    fz2: () => svg(`<rect x="22" y="74" width="156" height="104" rx="8" fill="#8a95a3"/><rect x="34" y="88" width="132" height="76" fill="#6c7683"/><g stroke="#4b5360" stroke-width="3">${[0, 1, 2, 3, 4, 5].map(i => `<line x1="${50 + i * 20}" y1="88" x2="${50 + i * 20}" y2="164"/>`).join('')}</g><rect x="16" y="178" width="168" height="8" fill="#3b424c"/><circle cx="56" cy="196" r="12" fill="#2b3038"/><circle cx="144" cy="196" r="12" fill="#2b3038"/><line x1="22" y1="96" x2="22" y2="60" stroke="#5b6470" stroke-width="4"/><polygon points="22,40 48,46 22,64" fill="${Y}"/>`)
   };
   return key => key.startsWith('snd:') ? sound(key.slice(4)) : (M[key] ? M[key]() : svg(''));
 })();
